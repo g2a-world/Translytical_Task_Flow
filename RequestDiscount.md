@@ -1,3 +1,5 @@
+
+```python
 import fabric.functions as fn
 import requests
 
@@ -59,4 +61,5 @@ def RequestDiscount(user: str, comment: str, discount: float, revenue: float, UR
             raise fn.UserThrownError("Failed to post approval request.", {"Status code": response.status_code}, {"Response": response.text})  
             
     except Exception as e:
-        raise fn.UserThrownError("We ran into an issue.", {"Error:": str(e)})  
+        raise fn.UserThrownError("We ran into an issue.", {"Error:": str(e)})
+``` 
