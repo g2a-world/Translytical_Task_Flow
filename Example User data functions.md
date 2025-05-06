@@ -9,7 +9,7 @@ Check out the below example User data functions for the following Translytical t
     - [Approve Discount](#ApproveDiscount): Admin can apply the discount
 - Dynamic notifications
 - Augment data on the fly
-- Custom Azure OpenAI integration
+- Custom AI integration
 
 ## Modify data record(s)
 ## Data annotation
