@@ -95,11 +95,9 @@ udf = fn.UserDataFunctions()
 @udf.connection(argName="sqlDB", alias="Translytical")
 @udf.function()
 def ApproveDiscount(sqlDB: fn.FabricSqlConnection, opportunities: str, discountinput: float, comment: str)->str :
-    # Opportunity needs to be updated in the table 
+     
     connection = sqlDB.connect()
     cursor = connection.cursor()
-
-    discount = discountinput / 100
 
     if (discount < 0):
         raise fn.UserThrownError("Discount cannot be negative")
