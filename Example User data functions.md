@@ -3,24 +3,214 @@
 Check out the below example User data functions for the following Translytical task flow demo scenarios: 
 
 - Modify data record(s)
+    - [Update Discount](#UpdateDiscount): Set a new discount value
 - Data annotation
+    - [Add Annotation](#AddAnnotation): Add a new datapoint annotation
+    - [Edit Annotation](#EditAnnotation): Update an exisiting annotation
+    - [Delete Annotation](#DeleteAnnotation): Delete a specific annotation
+- Augment data on the fly
+    - [Get Contact Info](#GetContactInfo): Get latest contact info data for a registered partner company
 - Dynamic notifications
+    - [Dynamic Marketing Email](#DynamicEmail): For accepted offers send a dynamic marketing email to company's point of contact
 - Approval workflows
     - [Request Discount](#RequestDiscount): Request for an admin to approve a discount
     - [Approve Discount](#ApproveDiscount): Admin can apply the discount
-- Augment data on the fly
 - Custom AI integration
+    - [AI Suggestions](#AI): AI suggesitions for collab proposals
 
 ## Modify data record(s)
+### <a id="UpdateDiscount">Update Discount</a>
+```python
+
+```
+
 ## Data annotation
+### <a id="AddAnnotation">Add Annotation</a>
+```python
+
+```
+### <a id="EditAnnotation">Edit Annotation</a>
+```python
+
+```
+### <a id="DeleteAnnotation">Delete Annotation</a>
+```python
+
+```
+
+## Augment data on the fly
+### <a id="GetContactInfo">Get Contact Info</a>
+```python
+import fabric.functions as fn
+import logging
+import requests
+
+udf = fn.UserDataFunctions()
+
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+def GetContactInfo(sqlDB: fn.FabricSqlConnection, company: str, status: str, date:str, comment: str) -> str:
+    logging.info('Python UDF trigger function processed a request.')    
+
+    # Error handling for no status selected or no company input
+    if(status=="" or len(status) < 1):
+        raise fn.UserThrownError("The status isn't valid.", {"status:": status})
+
+    if(company=="" or len(company) < 1):
+        raise fn.UserThrownError("The company isn't valid.", {"company:": company})             
+    
+    #Call External API to get contact info within registered partner company
+    url = "https://dummy-json.mock.beeceptor.com/users"
+    response = requests.get(url)
+    
+    if response.status_code == 200:
+        Jsondata = response.json()
+        for i in Jsondata:
+            #Check if company contact is registered in the external system
+            if i['company'] == company:
+
+                # Combine timestamp with comment
+                comment_value = date + " - " + comment
+                
+                # Get customer contact and put in format based on if updating an record or adding new record
+                Existing_Partner_data = (i['name'], i['username'], i['email'], i['address'], i['zip'], i['state'], i['country'], i['phone'], status, comment_value, company)
+                New_Partner_data = (i['name'], company, i['username'], i['email'], i['address'], i['zip'], i['state'], i['country'], i['phone'], status, comment_value)
+
+                # Establish a connection to the SQL database
+                connection = sqlDB.connect()
+                cursor = connection.cursor()
+
+                #Check if there is a status record for the company 
+                SQL_read_Command = "SELECT * FROM [dbo].[CompanyStatus] WHERE Company = ?"
+                cursor.execute(SQL_read_Command, company)
+
+                if cursor.fetchone():
+                    #if there is a status record for the company, update the status and contact info
+                    SQL_update_command = "UPDATE [dbo].[CompanyStatus] SET [Name] = ?, [Username] = ?, [Email] = ?, [Address] = ?, [Zip] = ?, [State] = ?, [Country] = ?, [Phone] = ?, [Status] = ?, [Comment] =  ? WHERE [Company] = ?;"
+                    cursor.execute(SQL_update_command, Existing_Partner_data)
+                    
+                else:
+                    #if there is not a status record for the company, add new record
+                    SQL_insert_command = "INSERT INTO [dbo].[CompanyStatus](Name, Company, Username, Email, Address, Zip, State, Country, Phone, Status, Comment) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+                    cursor.execute(SQL_insert_command, New_Partner_data)
+            
+                # Commit the transaction
+                connection.commit()
+
+                # Close the connection
+                cursor.close()
+                connection.close()
+
+                return "Collab with " + company + " is now " + status.lower() + "."
+
+        #if reached here in the code, then the company contact is NOT registered in the external system, throw error   
+        raise fn.UserThrownError("The company is not a registered partner.", {"company:": company})       
+   
+```
 
 ## Dynamic notifications
+### <a id="DynamicEmail">Dynamic Marketing Email</a>
+```python
+import fabric.functions as fn
+import logging
+import requests
+from flask import Flask
+from flask_mail import Mail, Message
+
+udf = fn.UserDataFunctions()
+app = Flask(__name__) 
+mail = Mail(app) # instantiate the mail class 
+
+# configuration of mail 
+app.config['MAIL_SERVER']='smtp.sendgrid.net'
+app.config['MAIL_PORT'] = 587
+app.config['MAIL_USERNAME'] = 'apikey'
+app.config['MAIL_PASSWORD'] = '<your API key here>'
+app.config['MAIL_USE_TLS'] = True
+app.config['MAIL_DEFAULT_SENDER'] = '<your email here>'
+mail = Mail(app) 
+
+html_email = """ <Your HTML email here>
+"""
+
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+
+def get_data_write_to_sql_db_send_email(sqlDB: fn.FabricSqlConnection, company: str, status: str, date:str, comment: str) -> str:
+    logging.info('Python UDF trigger function processed a request.')    
+
+    # Error handling for no status selected or no company input
+    if(status=="" or len(status) < 1):
+        raise fn.UserThrownError("The status isn't valid.", {"status:": status})
+
+    if(company=="" or len(company) < 1):
+        raise fn.UserThrownError("The company isn't valid.", {"company:": company})          
+    
+    #Call External API to get Company contact information
+    url = "https://dummy-json.mock.beeceptor.com/users"
+    response = requests.get(url)
+
+    if response.status_code == 200:
+        Jsondata = response.json()
+
+        for i in Jsondata:
+            #Check if company contact is registered in the external system
+            if i['company'] == company:
+
+                # Combine timestamp with comment
+                comment_value = date + " - " + comment
+
+                # Get customer contact and put in format based on if updating an record or adding new record
+                Existing_Partner_data = (i['name'], i['username'], i['email'], i['address'], i['zip'], i['state'], i['country'], i['phone'], status, comment_value, company)
+                New_Partner_data = (i['name'], company, i['username'], i['email'], i['address'], i['zip'], i['state'], i['country'], i['phone'], status, comment_value)
+
+                # Establish a connection to the SQL database
+                connection = sqlDB.connect()
+                cursor = connection.cursor()
+
+                #Check if there is a status record for the company 
+                SQL_read_Command = "SELECT * FROM [dbo].[CompanyStatus] WHERE Company = ?"
+                cursor.execute(SQL_read_Command, company)
+                if cursor.fetchone():
+                    #if there is a status record for the company, update the status and contact info
+                    SQL_update_command = "UPDATE [dbo].[CompanyStatus] SET [Name] = ?, [Username] = ?, [Email] = ?, [Address] = ?, [Zip] = ?, [State] = ?, [Country] = ?, [Phone] = ?, [Status] = ?, [Comment] =  ? WHERE [Company] = ?;"
+                    cursor.execute(SQL_update_command, Existing_Partner_data)
+                    
+                else:
+                    #if there is not a status record for the company, add new record
+                    SQL_insert_command = "INSERT INTO [dbo].[CompanyStatus](Name, Company, Username, Email, Address, Zip, State, Country, Phone, Status, Comment) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+                    cursor.execute(SQL_insert_command, New_Partner_data)
+            
+                # Commit the transaction
+                connection.commit()
+
+                # Close the connection
+                cursor.close()
+                connection.close()
+                
+                #If status is set to accepted, send an email to company contact
+                #Note: this is hard-coded to a temp working email for demo purposes
+                if(status == "Accepted"):
+                  with app.app_context():
+                      msg = Message (company + " x Contoso collab time!",
+                                      recipients = ['<Email here>'] #I put a static temp email here but you can make this dynamic
+                                  )
+                      msg.html = html_email
+                      mail.send(msg)
+                      return "Accepted collab offer with " + company + ", and " + i['name'] + " will be notified shortly."
+
+                return "Collab with " + company + " is now " + status.lower() + "."
+
+        #if reached here in the code, then the company contact is NOT registered in the external system, throw error   
+        raise fn.UserThrownError("The company is not a registered partner.", {"company:": company})
+```
 
 ## Approval workflows
 ### <a id="RequestDiscount">Request Discount</a>
 
 ```python
 import fabric.functions as fn
+import logging
 import requests
 
 # Initialize the UserDataFunctions
@@ -29,6 +219,8 @@ udf = fn.UserDataFunctions()
 #This function is designed for sending an approval request message to a specific Microsoft Teams channel using the Microsoft Graph API
 @udf.function()
 def RequestDiscount(user: str, comment: str, discount: float, revenue: float, URLfilter: str) -> str :
+
+    logging.info('Python UDF trigger function processed a request.')
     try:
         
         # Define the endpoint URL for Microsoft Graph API to send a message to Teams
@@ -89,6 +281,7 @@ def RequestDiscount(user: str, comment: str, discount: float, revenue: float, UR
 
 ```python
 import fabric.functions as fn
+import logging
 
 udf = fn.UserDataFunctions()
 
@@ -96,6 +289,8 @@ udf = fn.UserDataFunctions()
 @udf.function()
 def ApproveDiscount(sqlDB: fn.FabricSqlConnection, opportunities: str, discountinput: float, comment: str)->str :
      
+    logging.info('Python UDF trigger function processed a request.')
+    
     connection = sqlDB.connect()
     cursor = connection.cursor()
 
@@ -161,6 +356,72 @@ def ApproveDiscount(sqlDB: fn.FabricSqlConnection, opportunities: str, discounti
 
 ```
 
-## Augment data on the fly
+
+   
+    
 
 ## Custom AI integration
+### <a id="AI">AI Suggestions</a>
+```python
+import fabric.functions as fn
+import logging
+import openai
+
+udf = fn.UserDataFunctions()
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+def AISuggestion(sqlDB: fn.FabricSqlConnection, company: str) -> str :
+    logging.info('Python UDF trigger function processed a request.')
+
+    # Establish a connection to the SQL database
+    connection = sqlDB.connect()
+    cursor = connection.cursor()
+
+    #Get offer status for the company 
+    SQL_read_Command = "SELECT * FROM [dbo].[CompanyStatus] WHERE Company = ?"
+    cursor.execute(SQL_read_Command, company)
+    record = cursor.fetchone()    
+    customer_name = record[0]
+    last_comment = record[10]
+    
+    #Submit prompt to Azure OpenAI and get an AI suggestion
+    prompt = "Respond with a short plan that is under 240 characters: I work at Contoso Outdoors, and we collaborate with influencers by offering them offers for custom designed bikes. Pretend we want to collab with the following influencer: " + customer_name +" from company: " + company + ". Here's a comment about their latest feedback " + last_comment + "."
+    deployment = "gpt-4o"
+    openai_client = openai.AzureOpenAI(
+     api_key='<API Key here>',
+     api_version = "2025-01-01-preview",
+     azure_endpoint = "https://sico-oai-eus2.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2025-01-01-preview"
+    )
+    response = openai_client.chat.completions.create(
+        model=deployment,
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
+    )
+    result = response.choices[0].message.content
+
+    #Check if there is an exisiting AI suggestion for the company 
+    SQL_read_Command = "SELECT * FROM [dbo].[AISuggestions] WHERE Company = ?"
+    cursor.execute(SQL_read_Command, company)
+
+    if cursor.fetchone():
+        #if there is an existing AI suggestion record for the company, update just the AI suggestion
+        SQL_update_command = "UPDATE [dbo].[AISuggestions] SET [AI_suggestion] = ? WHERE [Company] = ?;"
+        Existing_Suggestion = (result, company)
+        cursor.execute(SQL_update_command, Existing_Suggestion)
+                    
+    else:
+        #if there is NOT an existing AI suggestion record for the company, add a new record
+        SQL_insert_command = "INSERT INTO [dbo].[AISuggestions](Name, Company, AI_suggestion) VALUES(?, ?, ?);"
+        New_Suggestion = (customer_name, company, result)
+        cursor.execute(SQL_insert_command, New_Suggestion)
+            
+    # Commit the transaction
+    connection.commit()
+    
+    # Close the connection
+    cursor.close()
+    connection.close()
+
+    return f"Generated Azure OpenAI suggestion for collaboration ideas with " + customer_name + " from " + company + "."
+```
