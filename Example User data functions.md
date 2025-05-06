@@ -2,39 +2,194 @@
 
 Check out the below example User data functions for the following Translytical task flow demo scenarios: 
 
-- Modify data record(s)
+- **Modify data record(s)**
     - [Update Discount](#UpdateDiscount): Set a new discount value
-- Data annotation
+- **Data annotation**
     - [Add Annotation](#AddAnnotation): Add a new datapoint annotation
     - [Edit Annotation](#EditAnnotation): Update an exisiting annotation
     - [Delete Annotation](#DeleteAnnotation): Delete a specific annotation
-- Augment data on the fly
+- **Augment data on the fly**
     - [Get Contact Info](#GetContactInfo): Get latest contact info data for a registered partner company
-- Dynamic notifications
+- **Dynamic notifications**
     - [Dynamic Marketing Email](#DynamicEmail): For accepted offers send a dynamic marketing email to company's point of contact
-- Approval workflows
+- **Approval workflows**
     - [Request Discount](#RequestDiscount): Request for an admin to approve a discount
     - [Approve Discount](#ApproveDiscount): Admin can apply the discount
-- Custom AI integration
+- **Custom AI integration**
     - [AI Suggestions](#AI): AI suggesitions for collab proposals
 
 ## Modify data record(s)
 ### <a id="UpdateDiscount">Update Discount</a>
 ```python
+import fabric.functions as fn
+import logging
 
+udf = fn.UserDataFunctions()
+
+@udf.connection(argName="sqlDB", alias="Translytical")
+@udf.function()
+def UpdateDiscount(sqlDB: fn.FabricSqlConnection, quantity: int, risklevel: str, dealexpiration: int,  discount: float)->str :
+    
+    logging.info('Python UDF trigger function processed a request.')
+
+    sqlConnection = sqlDB.connect()
+    cursor = sqlConnection.cursor()
+
+    if (discount < 0):
+        raise fn.UserThrownError("Discount cannot be negative")
+    if (discount > 1):
+        discount = discount / 100
+    if (discount > 0.50):
+        raise fn.UserThrownError("Discount cannot exceed 50%")
+
+    risk = get_risk(risklevel)
+
+    if risk == 0: 
+        return f"This opportunity cannot be changed since it is either in Won or Lost state."
+
+    days_to_close_sql = get_days_to_close_sql_string(dealexpiration)
+    query = f"UPDATE [dbo].[Opportunity] SET [Discount] = ? WHERE Rating = ? {days_to_close_sql} AND Quantity = ?"
+    params = (discount, risk, quantity)
+    
+    # Convert the query to a properly formatted T-SQL statement
+    tsql_query = query.replace("?", "{}").format(*[f"'{p}'" if isinstance(p, str) else p for p in params])
+
+    # Print the actual T-SQL statement
+    logging.info(f"Executing SQL Query: {tsql_query}\n")
+
+    cursor.execute(query, params)
+    
+    sqlConnection.commit()
+    sqlConnection.close()
+    return f"Opportunities with {risklevel} are updated."
+
+
+def get_risk(risklevel:str)->int:
+    match risklevel:
+        case "High risk":
+            return 1
+        case "Medium risk":
+            return 2
+        case "Low risk":
+            return 3
+        case _:
+            return 0
+
+def get_days_to_close_sql_string(dealexpiration: int)->str:
+    match dealexpiration:
+        case 60:
+            return "AND Days_To_Close <= 69"
+        case 300:
+            return "AND Days_To_Close >= 300"
+        case _:
+            return f"AND Days_To_Close >= {dealexpiration} AND Days_To_Close <= {dealexpiration + 9}"
 ```
 
 ## Data annotation
 ### <a id="AddAnnotation">Add Annotation</a>
 ```python
+import fabric.functions as fn
+import logging
+import calendar
+
+udf = fn.UserDataFunctions()
+
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+def AddAnnotation(sqlDB: fn.FabricSqlConnection, date: str, commentdate: str, comment: str, user: str) -> str:
+    
+    logging.info('Python UDF trigger function processed a request.') 
+
+    # month abbr to YYYY-MM-DD
+    month_num = list(calendar.month_abbr).index(date)
+ 
+    formatted_date = f"{2023}-{month_num:02d}-10"
+    data = (commentdate, formatted_date, user, comment)
+ 
+    # Establish a connection to the SQL database
+    connection = sqlDB.connect()
+    cursor = connection.cursor()    
+ 
+    logging.info("Adding comment ... ")
+    # Insert data into the table
+    insert_query = "INSERT INTO [dbo].[DataReasoning] ([Date_Created],[Date_Month],[User],[Comment]) VALUES (?, ?, ?, ?);"
+    cursor.execute(insert_query, data)
+    logging.info("Comment was added")
+ 
+    # Commit the transaction
+    connection.commit()
+ 
+    # Close the connection
+    cursor.close()
+    connection.close()               
+    return "Comment was successfully added"
 
 ```
 ### <a id="EditAnnotation">Edit Annotation</a>
 ```python
+import fabric.functions as fn
+import logging
+import calendar
 
+udf = fn.UserDataFunctions()
+
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+def EditAnnotation(sqlDB: fn.FabricSqlConnection, comment: str, commentdate: str, user: str, newcomment :str ) -> str:
+
+    logging.info('Python UDF trigger function processed a request.') 
+
+    data = (newcomment, commentdate, user, comment)
+
+    # Establish a connection to the SQL database
+    connection = sqlDB.connect()
+    cursor = connection.cursor()
+
+   # Insert data into the table
+    logging.info("Updating comment")
+    update_query = " UPDATE [dbo].[DataReasoning] SET [Comment] = ?, [Date_Created] = ?, [User] = ? WHERE [Comment] = ?;"
+    cursor.execute(update_query, data)
+    logging.info("Comment was updated")
+
+    # Commit the transaction
+    connection.commit()
+
+    # Close the connection
+    cursor.close()
+    connection.close()               
+    return "Comment was successfully updated"
+   
 ```
 ### <a id="DeleteAnnotation">Delete Annotation</a>
 ```python
+import fabric.functions as fn
+import logging
+
+udf = fn.UserDataFunctions()
+
+@udf.connection(argName="sqlDB",alias="Translytical")
+@udf.function()
+def DeleteAnnotation(sqlDB: fn.FabricSqlConnection, comment: str ) -> str:
+        
+    logging.info('Python UDF trigger function processed a request.') 
+    
+    # Establish a connection to the SQL database
+    connection = sqlDB.connect()
+    cursor = connection.cursor()
+    
+    # Delete comment 
+    logging.info("Deleting comment ... ")
+    delete_query = "DELETE FROM [dbo].[DataReasoning] WHERE [Comment] = ?"
+    cursor.execute(delete_query,comment)
+    logging.info("Comment was deleted")
+
+    # Commit the transaction
+    connection.commit()
+
+    # Close the connection
+    cursor.close()
+    connection.close()               
+    return "Comment was successfully deleted"
 
 ```
 
