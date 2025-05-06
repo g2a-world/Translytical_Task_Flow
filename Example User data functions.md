@@ -1,3 +1,22 @@
+#	Example User data functions for Translytical task flows demos
+
+Check out the below example User data functions for the following Translytical task flow demo scenarios: 
+
+- Modify data record(s)
+- Data annotation
+- Approval workflows
+    - [Request Discount](#RequestDiscount): Request for an admin to approve a discount
+    - [Approve Discount](#ApproveDiscount): Admin can apply the discount
+- Dynamic notifications
+- Augment data on the fly
+- Custom Azure OpenAI integration
+
+## Modify data record(s)
+## Data annotation
+ 
+
+## Approval workflows
+### <a id="RequestDiscount">Request Discount</a>
 
 ```python
 import fabric.functions as fn
@@ -63,3 +82,11 @@ def RequestDiscount(user: str, comment: str, discount: float, revenue: float, UR
     except Exception as e:
         raise fn.UserThrownError("We ran into an issue.", {"Error:": str(e)})
 ``` 
+
+### <a id="ApproveDiscount">Approve Discount</a>
+
+## Dynamic notifications
+
+## Data augmentation
+
+## Custom Azure OpenAI integration
