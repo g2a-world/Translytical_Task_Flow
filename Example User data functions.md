@@ -4,16 +4,17 @@ Check out the below example User data functions for the following Translytical t
 
 - Modify data record(s)
 - Data annotation
+- Dynamic notifications
 - Approval workflows
     - [Request Discount](#RequestDiscount): Request for an admin to approve a discount
     - [Approve Discount](#ApproveDiscount): Admin can apply the discount
-- Dynamic notifications
 - Augment data on the fly
 - Custom AI integration
 
 ## Modify data record(s)
 ## Data annotation
- 
+
+## Dynamic notifications
 
 ## Approval workflows
 ### <a id="RequestDiscount">Request Discount</a>
@@ -85,8 +86,6 @@ def RequestDiscount(user: str, comment: str, discount: float, revenue: float, UR
 
 ### <a id="ApproveDiscount">Approve Discount</a>
 
-## Dynamic notifications
+## Augment data on the fly
 
-## Data augmentation
-
-## Custom Azure OpenAI integration
+## Custom AI integration
