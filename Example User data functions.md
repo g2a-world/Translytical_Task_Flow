@@ -27,7 +27,7 @@ Fabric User data functions provide built-in [data source connection management](
 - [Fabric lakehouses](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview)
 - [Fabric mirrored databases](https://learn.microsoft.com/fabric/database/mirrored-database/overview)
 
-The writeback examples you see hare are leveraging a [SQL Database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview), which is ideal for heavy read/write operations. The report for these demos uses a DirectQuery connection to this Fabric SQL database so that data is updated immediately in the report after the function executes.  
+The writeback examples you see here are leveraging a [SQL Database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview), which is ideal for heavy read/write operations. The report for these demos uses a DirectQuery connection to this Fabric SQL database so that data is updated immediately in the report after the function executes.  
 
 
 ## Modify data record(s)
