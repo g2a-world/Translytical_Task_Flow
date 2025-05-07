@@ -1,6 +1,8 @@
-#	Example User data functions for Translytical task flows demos
+#	Translytical task flows demos
 
-Check out the below example User data functions for the following Translytical task flow demo scenarios: 
+### Example User data functions
+
+Check out the below example [User data functions](https://learn.microsoft.com/fabric/data-engineering/user-data-functions/user-data-functions-overview) for the following Translytical task flow demo scenarios: 
 
 - **Modify data record(s)**
     - [Update Discount](#UpdateDiscount): Set a new discount value
@@ -18,8 +20,22 @@ Check out the below example User data functions for the following Translytical t
 - **Custom AI integration**
     - [AI Suggestions](#AI): AI suggesitions for collab proposals
 
+
+Note that Fabric User data functions provides built-in [data source connection management](https://learn.microsoft.com/fabric/data-engineering/user-data-functions/connect-to-data-sources) for the following sources:
+- [Fabric SQL Database](https://learn.microsoft.com/fabric/database/sql/overview)
+- [Fabric warehouses](https://learn.microsoft.com/fabric/data-warehouse/create-warehouse)
+- [Fabric lakehouses](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview)
+- [Fabric mirrored databases](https://learn.microsoft.com/fabric/database/mirrored-database/overview)
+
+The writeback examples you see hare are leveraging a [SQL Database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview), which is ideal for heavy read/write operations.
+
+ 
+
 ## Modify data record(s)
+
+
 ### <a id="UpdateDiscount">Update Discount</a>
+This is a writeback demo where the user is updating a discount value based on various filtered inputs from the the Power BI report.
 ```python
 import fabric.functions as fn
 import logging
