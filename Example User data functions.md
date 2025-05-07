@@ -35,7 +35,6 @@ The writeback examples you see hare are leveraging a [SQL Database in Fabric](ht
 
 
 ### <a id="UpdateDiscount">Update Discount</a>
-This is a writeback demo where the user is updating a discount value based on various filtered inputs from the the Power BI report.
 ```python
 import fabric.functions as fn
 import logging
