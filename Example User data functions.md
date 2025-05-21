@@ -22,10 +22,10 @@ Check out the below example [User data functions](https://learn.microsoft.com/fa
 
 ### Additional information about Translytical task flows
 Fabric User data functions provide built-in [data source connection management](https://learn.microsoft.com/fabric/data-engineering/user-data-functions/connect-to-data-sources) for the following sources:
-- [Fabric SQL Database](https://learn.microsoft.com/fabric/database/sql/overview)
-- [Fabric warehouses](https://learn.microsoft.com/fabric/data-warehouse/create-warehouse)
-- [Fabric lakehouses](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview)
-- [Fabric mirrored databases](https://learn.microsoft.com/fabric/database/mirrored-database/overview)
+- [Fabric SQL Database](https://learn.microsoft.com/fabric/database/sql/overview) for read/write
+- [Fabric warehouses](https://learn.microsoft.com/fabric/data-warehouse/create-warehouse) for read/write
+- [Fabric lakehouses](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview) for read-only
+- [Fabric mirrored databases](https://learn.microsoft.com/fabric/database/mirrored-database/overview) for read-only
 
 The writeback examples you see here are leveraging a [SQL Database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview), which is ideal for heavy read/write operations. The report for these demos uses a DirectQuery connection to this Fabric SQL database so that data is updated immediately in the report after the function executes.  
 
